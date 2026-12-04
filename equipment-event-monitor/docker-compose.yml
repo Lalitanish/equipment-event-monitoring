@@ -13,7 +13,7 @@ services:
     depends_on: [redis]
   redis:
     image: redis:7-alpine
-    ports: ["6379:6379"]
+
   worker:
     build: .
     command: celery -A app.celery_app.celery_app worker --loglevel=INFO
