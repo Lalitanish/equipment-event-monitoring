@@ -1,0 +1,37 @@
+services:
+  api:
+    build: .
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000
+    ports: ["8000:8000"]
+    environment:
+      DATABASE_URL: sqlite:////data/equipment.db
+      REDIS_URL: redis://redis:6379/0
+      SIMULATOR_URL: http://api:8000
+      SIMULATOR_INTERVAL_SECONDS: 2
+      BEAT_POLL_SECONDS: 5
+    volumes: ["dbdata:/data"]
+    depends_on: [redis]
+  redis:
+    image: redis:7-alpine
+    ports: ["6379:6379"]
+  worker:
+    build: .
+    command: celery -A app.celery_app.celery_app worker --loglevel=INFO
+    environment:
+      DATABASE_URL: sqlite:////data/equipment.db
+      REDIS_URL: redis://redis:6379/0
+      SIMULATOR_URL: http://api:8000
+    volumes: ["dbdata:/data"]
+    depends_on: [api, redis]
+  beat:
+    build: .
+    command: celery -A app.celery_app.celery_app beat --loglevel=INFO
+    environment:
+      DATABASE_URL: sqlite:////data/equipment.db
+      REDIS_URL: redis://redis:6379/0
+      SIMULATOR_URL: http://api:8000
+      BEAT_POLL_SECONDS: 5
+    volumes: ["dbdata:/data"]
+    depends_on: [api, redis]
+volumes:
+  dbdata:
